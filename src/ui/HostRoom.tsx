@@ -81,9 +81,9 @@ export function HostRoom({ code, onClose }: { code: string; onClose: () => void 
         />
         <label className="check"><input type="checkbox" checked={room?.autoplay ?? true} onChange={(e) => h?.setAutoplay(e.target.checked)} />If I haven’t picked, play the top vote</label>
         <details className="tuning">
-          <summary>Turn on song search</summary>
+          <summary>Search inside Aux (optional)</summary>
           <label>YouTube Data API key<input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value.trim())} autoComplete="off" /></label>
-          <p>It stays on this device and guests never see it. Google allows about 100 searches a day. Without one, people paste links.</p>
+          <p>It stays on this device and guests never see it. Google allows about 100 searches a day. Without one, song names open in YouTube and people paste the link back.</p>
         </details>
       </div>
     </main>

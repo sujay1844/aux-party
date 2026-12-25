@@ -34,6 +34,10 @@ try {
   }))
   const [maya, leo] = guests, all = [host, maya, leo]
   check(true, `both guests joined room by code`)
+  await maya.getByLabel('Add a song').fill('me at the zoo')
+  const [tab] = await Promise.all([maya.context().waitForEvent('page'), maya.getByRole('button', { name: 'Find on YouTube' }).click()])
+  await tab.waitForURL(/youtube\.com.*search_query(=|%3D)me/, { waitUntil: 'commit', timeout: 15_000 }); await tab.close()
+  check(true, 'a song name opens YouTube search, no API key')
   await add(maya, ZOO); await add(leo, TALK)
   await maya.getByRole('button', { name: /^Vote for YouTube Dev/ }).click()
   await host.locator('.queue li').first().getByText('YouTube Developers').waitFor({ timeout: 5000 })

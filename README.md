@@ -37,4 +37,5 @@ The scripts that produced these are in `probe/`.
 - **The screen must stay on.** Phones stop YouTube when the page is hidden or locked.
 - **Speakers add their own delay** that a browser cannot measure, Bluetooth above all. That is what the Timing slider is for.
 - **Ads** can play on one phone and not another. That phone catches up afterwards.
-- **Search needs a YouTube Data API key**, kept on the host's device. Google allows about 100 searches a day. Pasting links needs no key.
+- **No API key needed.** Typing a song name opens YouTube's own search; paste the link back. On a phone, leaving the page pauses that phone until it returns.
+- **Search inside Aux is optional** and needs a YouTube Data API key, kept on the host's device. Google allows about 100 searches a day.

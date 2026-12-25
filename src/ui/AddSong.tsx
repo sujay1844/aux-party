@@ -10,11 +10,19 @@ export function AddSong({ canSearch, results, onSearch, onAdd }: Props) {
   const [note, setNote] = useState('')
   const [searched, setSearched] = useState(false)
 
+  const isLink = /^https?:\/\//i.test(input.trim())
+  const isName = !!input.trim() && !isLink && !videoIdFrom(input)
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const videoId = videoIdFrom(input)
-    if (!videoId && canSearch) { setSearched(true); setNote(''); return onSearch(input) }
-    if (!videoId) return setNote('That isn’t a YouTube link. In YouTube, tap Share, then Copy link.')
+    if (isName && canSearch) { setSearched(true); setNote(''); return onSearch(input) }
+    if (!videoId && isLink) return setNote('That isn’t a link to a YouTube video. In YouTube, tap Share, then Copy link.')
+    if (!videoId) {
+      window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(input.trim())}`, '_blank', 'noopener')
+      setInput('')
+      return setNote('Found it on YouTube? Tap Share, then Copy link, and paste it here.')
+    }
     setNote('Adding…')
     const title = await titleOf(videoId).catch(() => null)
     if (!title) return setNote('YouTube won’t share that video. Try another version of it.')
@@ -26,8 +34,8 @@ export function AddSong({ canSearch, results, onSearch, onAdd }: Props) {
   return (
     <section className="add">
       <form onSubmit={submit}>
-        <input value={input} onChange={(e) => setInput(e.target.value)} aria-label="Add a song" placeholder={canSearch ? 'Search, or paste a YouTube link' : 'Paste a YouTube link'} />
-        <button disabled={!input.trim()}>{canSearch && input.trim() && !videoIdFrom(input) ? 'Search' : 'Add'}</button>
+        <input value={input} onChange={(e) => setInput(e.target.value)} aria-label="Add a song" placeholder="Song name or YouTube link" />
+        <button disabled={!input.trim()}>{!isName ? 'Add' : canSearch ? 'Search' : 'Find on YouTube'}</button>
       </form>
       {note && <p className="note" role="status">{note}</p>}
       {searched && results.length > 0 && (
