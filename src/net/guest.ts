@@ -1,0 +1,73 @@
+import Peer, { type DataConnection } from 'peerjs'
+import type { GuestRequest, RoomView } from '../room/room.ts'
+import { addPing, estimateOffset, toPing, type Ping } from '../sync/clock.ts'
+import { peerIdFor, type SearchResult, type ToGuest, type ToHost } from './protocol.ts'
+
+export type GuestSnapshot = { view: RoomView | null; canSearch: boolean; results: SearchResult[]; link: 'connecting' | 'open' | 'lost'; missing: boolean }
+
+const FAST_PINGS = 20
+const SILENT_MS = 6000
+
+function guestId() {
+  const saved = localStorage.getItem('aux-guest-id')
+  if (saved) return saved
+  const id = crypto.getRandomValues(new Uint32Array(4)).join('-')
+  localStorage.setItem('aux-guest-id', id)
+  return id
+}
+
+export function createGuest(code: string, name: string, onChange: (s: GuestSnapshot) => void) {
+  let snapshot: GuestSnapshot = { view: null, canSearch: false, results: [], link: 'connecting', missing: false }
+  let pings: Ping[] = []
+  let link: DataConnection | null = null
+  let sent = 0
+  let heardAt = performance.now()
+  let closed = false
+  let retry = 0
+
+  const set = (patch: Partial<GuestSnapshot>) => onChange((snapshot = { ...snapshot, ...patch }))
+  const send = (message: ToHost) => { if (link?.open) link.send(message) }
+
+  const peer = new Peer()
+  const reconnect = () => {
+    if (closed) return
+    clearTimeout(retry)
+    retry = window.setTimeout(() => {
+      if (peer.disconnected && !peer.destroyed) peer.reconnect()
+      connect()
+    }, 1500)
+  }
+  const connect = () => {
+    if (closed || !peer.open) return reconnect()
+    link?.removeAllListeners()
+    link?.close()
+    heardAt = performance.now()
+    link = peer.connect(peerIdFor(code), { reliable: true, metadata: { guestId: guestId() } })
+    link.on('open', () => { sent = 0; set({ link: 'open', missing: false }); send({ type: 'hello', name }) })
+    link.on('data', (raw) => {
+      const m = raw as ToGuest
+      heardAt = performance.now()
+      if (m.type === 'pong') pings = addPing(pings, toPing(m.sentAt, m.hostTime, performance.now()))
+      if (m.type === 'room') set({ view: m.room, canSearch: m.canSearch })
+      if (m.type === 'results') set({ results: m.results })
+    })
+    link.on('close', () => { set({ link: 'lost' }); reconnect() })
+  }
+  peer.on('open', connect)
+  peer.on('error', (e) => { if (e.type === 'peer-unavailable') set({ missing: true }); reconnect() })
+
+  const pinger = setInterval(() => {
+    sent++
+    if (sent < FAST_PINGS || sent % 7 === 0) send({ type: 'ping', sentAt: performance.now() })
+    if (snapshot.link === 'open' && performance.now() - heardAt > SILENT_MS) { set({ link: 'lost' }); connect() }
+  }, 150)
+
+  return {
+    request: (r: GuestRequest) => send(r),
+    search: (query: string) => send({ type: 'search', query }),
+    hostTime: () => { const e = estimateOffset(pings); return e && performance.now() + e.offset },
+    clockError: () => estimateOffset(pings)?.errorBound ?? null,
+    close: () => { closed = true; clearInterval(pinger); clearTimeout(retry); peer.destroy() },
+  }
+}
+export type Guest = ReturnType<typeof createGuest>

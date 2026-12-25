@@ -9,7 +9,7 @@ export const rng = (seed: number) => () => {
 }
 
 export type Net = { oneWay: number; jitter: number; loss: number; skew: number }
-export type Phone = { net: Net; seekLag: number; seekJitter: number; stallAt?: number[] }
+export type Phone = { net: Net; nearLag: number; farLag: number; seekJitter: number; joinAt?: number; stallAt?: number[] }
 
 // Runs one phone in 5ms ticks of true time; returns its true playback error per tick and its actions.
 export function runPhone(phone: Phone, seed: number, durationMs: number) {
@@ -22,6 +22,7 @@ export function runPhone(phone: Phone, seed: number, durationMs: number) {
   let pings: Ping[] = []
   let arrivals: { at: number; ping: Ping }[] = []
   let ctl = initialController
+  const joinAt = phone.joinAt ?? 0 // how far into the song everyone else already is
   let pos = 0, rate = 1, frozenUntil = 800
   let queue: { at: number; run: () => void }[] = []
   const errors: number[] = []
@@ -46,17 +47,20 @@ export function runPhone(phone: Phone, seed: number, durationMs: number) {
 
     const est = t % 100 === 0 ? estimateOffset(pings) : null
     if (est) {
-      const target = local(t) + est.offset
+      const target = local(t) + est.offset + joinAt
       const [next, action] = step(ctl, { now: local(t), position: pos + (rand() - 0.5) * 2, target, playing })
       ctl = next
       if (action.type !== 'none') actions.push({ t, type: action.type })
-      if (action.type === 'seek') queue.push({ at: t + 20, run: () => { pos = action.to; rate = 1; frozenUntil = t + phone.seekLag + (rand() - 0.5) * phone.seekJitter } })
+      if (action.type === 'seek') queue.push({ at: t + 20, run: () => {
+        const lag = Math.abs(action.to - pos) > 10_000 ? phone.farLag : phone.nearLag
+        pos = action.to; rate = 1; frozenUntil = t + lag * (1 + (rand() - 0.5) * phone.seekJitter)
+      } })
       if (action.type === 'rate') queue.push(
         { at: t + 20 + rand() * 15, run: () => (rate = action.rate) },
         { at: t + action.forMs + 20 + rand() * 15, run: () => (rate = 1) },
       )
     }
-    errors.push(pos - t)
+    errors.push(pos - t - joinAt)
   }
   return { errors, actions }
 }

@@ -11,7 +11,7 @@ const SEEDS = 150
 
 function party(net: Net, extra: Partial<Phone> = {}) {
   const phones = Array.from({ length: SEEDS }, (_, i) =>
-    runPhone({ net, seekLag: 150 + ((i * 97) % 1200), seekJitter: 120, ...extra }, i + 1, 90_000))
+    runPhone({ net, nearLag: 40 + ((i * 37) % 260), farLag: 700 + ((i * 97) % 1500), seekJitter: 0.3, ...extra }, i + 1, 90_000))
   assert.ok(phones.every((p) => p.actions.length > 0), 'every phone made at least one correction')
   return phones
 }
@@ -28,6 +28,13 @@ for (const [name, net] of Object.entries(nets)) {
     assert.ok(pct(settleTimes, 0.95) < 20_000, '95% of phones settle within 20s')
   })
 }
+
+test('joining three minutes into a song lands in sync', () => {
+  const phones = party(nets.home, { joinAt: 180_000 })
+  const settleTimes = phones.map((p) => (p.errors.findLastIndex((e) => Math.abs(e) > 30) + 1) * 5)
+  console.log('late join', { settleP50: pct(settleTimes, 0.5), settleP95: pct(settleTimes, 0.95) })
+  assert.ok(pct(settleTimes, 0.95) < 20_000)
+})
 
 test('a phone that stalls mid-song catches back up', () => {
   const phones = party(nets.home, { stallAt: [40_000] })
