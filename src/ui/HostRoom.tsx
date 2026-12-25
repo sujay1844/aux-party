@@ -8,6 +8,8 @@ import { useAwake, useSaved } from './hooks.ts'
 import { Queue } from './Queue.tsx'
 import { SyncedPlayer } from './SyncedPlayer.tsx'
 
+const ONLY_THIS_DEVICE = ['localhost', '127.0.0.1'].includes(location.hostname)
+
 export function HostRoom({ code, onClose }: { code: string; onClose: () => void }) {
   const host = useRef<Host | null>(null)
   const [room, setRoom] = useState<HostSnapshot | null>(null)
@@ -47,10 +49,11 @@ export function HostRoom({ code, onClose }: { code: string; onClose: () => void 
         <p className="big-code">{code}</p>
         <p className="where">{location.host}</p>
         <p className="people">{room ? room.view.guests.join(', ') : ''}</p>
-        <button className="link" onClick={onClose}>End party</button>
+        <button className="link" onClick={() => { host.current?.end(); onClose() }}>End party</button>
       </aside>
       <div className="deck">
         {(room?.error || (room && !room.online)) && <p className="banner" role="status">{room.error ?? 'Opening the room…'}</p>}
+        {ONLY_THIS_DEVICE && <p className="tip">Phones can’t open {location.hostname}. Use this computer’s Wi-Fi address instead, so the QR code works.</p>}
         <SyncedPlayer
           read={() => ({ now, hostTime: hostNow(), trim: Number(trim) })} volume={Number(volume)}
           onDuration={(ms) => { if (now && (host.current?.position() ?? 0) > 1500) duration.current = { videoId: now.videoId, ms } }}

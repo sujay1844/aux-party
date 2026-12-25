@@ -23,10 +23,12 @@ export function createHost(code: string, getApiKey: () => string, onChange: (s: 
   let autoplay = true
   let online = false
   let error: string | null = null
+  let over = false
   const links = new Map<string, DataConnection>()
   const lastSearch = new Map<string, number>()
 
   const publish = () => {
+    if (over) return
     localStorage.setItem(saveKey(code), JSON.stringify(room))
     for (const [id, link] of links) if (link.open) send(link, { type: 'room', room: viewFor(room, id), canSearch: !!getApiKey() })
     onChange({ view: viewFor(room, HOST_ID), nextId, autoplay, online, error })
@@ -85,7 +87,8 @@ export function createHost(code: string, getApiKey: () => string, onChange: (s: 
       update({ ...room, now: null })
     },
     position: () => (room.now ? positionAt(room.now, hostNow()) : 0),
-    close: () => peer.destroy(),
+    close: () => { over = true; peer.destroy() },
+    end: () => { over = true; localStorage.removeItem(saveKey(code)) },
   }
 }
 export type Host = ReturnType<typeof createHost>

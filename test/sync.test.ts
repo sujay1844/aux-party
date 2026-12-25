@@ -36,6 +36,16 @@ test('joining three minutes into a song lands in sync', () => {
   assert.ok(pct(settleTimes, 0.95) < 20_000)
 })
 
+test('iPhones, where changing speed costs far more, still settle', () => {
+  const phones = Array.from({ length: SEEDS }, (_, i) =>
+    runPhone({ net: nets.home, nearLag: 120 + ((i * 37) % 200), farLag: 1500 + ((i * 97) % 1500), seekJitter: 0.3, nudgeCost: 130 + ((i * 7) % 60), joinAt: 60_000 }, i + 1, 90_000))
+  const settleTimes = phones.map((p) => (p.errors.findLastIndex((e) => Math.abs(e) > 40) + 1) * 5)
+  const settled = phones.flatMap((p) => p.errors.slice(40_000 / 5).map(Math.abs))
+  console.log('iphone', { settleP50: pct(settleTimes, 0.5), settleP95: pct(settleTimes, 0.95), median: pct(settled, 0.5).toFixed(1), p99: pct(settled, 0.99).toFixed(1) })
+  assert.ok(pct(settleTimes, 0.95) < 30_000)
+  assert.ok(pct(settled, 0.99) < 40)
+})
+
 test('a phone that stalls mid-song catches back up', () => {
   const phones = party(nets.home, { stallAt: [40_000] })
   const after = phones.flatMap((p) => p.errors.slice(60_000 / 5).map(Math.abs))

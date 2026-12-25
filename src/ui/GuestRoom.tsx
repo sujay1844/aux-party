@@ -7,7 +7,7 @@ import { SyncedPlayer } from './SyncedPlayer.tsx'
 
 export function GuestRoom({ code, name, onLeave }: { code: string; name: string; onLeave: () => void }) {
   const guest = useRef<Guest | null>(null)
-  const [room, setRoom] = useState<GuestSnapshot>({ view: null, canSearch: false, results: [], link: 'connecting', missing: false })
+  const [room, setRoom] = useState<GuestSnapshot>({ view: null, canSearch: false, results: [], link: 'connecting', missing: false, blocked: false })
   const [trim, setTrim] = useSaved('aux-trim', '0')
   const [volume, setVolume] = useSaved('aux-volume', '100')
   useAwake()
@@ -23,7 +23,7 @@ export function GuestRoom({ code, name, onLeave }: { code: string; name: string;
     <main className="guest">
       <header className="bar"><strong>{code}</strong><span>{view ? `${view.guests.length} here` : ''}</span><button className="link" onClick={onLeave}>Leave</button></header>
       {room.link !== 'open' && (
-        <p className="banner" role="status">{room.missing ? `No room called ${code} is open. Check the code with your host.` : room.link === 'lost' ? 'Lost the host. Reconnecting…' : 'Finding the party…'}</p>
+        <p className="banner" role="status">{bannerFor(room, code)}</p>
       )}
       <SyncedPlayer read={() => ({ now: view?.now ?? null, hostTime: guest.current?.hostTime() ?? null, trim: Number(trim) })} volume={Number(volume)} />
       <h2>{view?.now?.title ?? 'Nothing playing yet'}</h2>
@@ -32,6 +32,12 @@ export function GuestRoom({ code, name, onLeave }: { code: string; name: string;
       <Tuning trim={trim} setTrim={setTrim} volume={volume} setVolume={setVolume} />
     </main>
   )
+}
+
+function bannerFor({ missing, blocked, link }: GuestSnapshot, code: string) {
+  if (missing) return `No room called ${code} is open. Check the code with your host.`
+  if (blocked) return 'Found the room, but this network is blocking the connection. Join the same Wi-Fi as the host. Still trying…'
+  return link === 'lost' ? 'Lost the host. Reconnecting…' : 'Finding the party…'
 }
 
 type TuningProps = { trim: string; setTrim: (v: string) => void; volume: string; setVolume: (v: string) => void }

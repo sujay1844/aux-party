@@ -34,6 +34,7 @@ label { display: grid; gap: 6px; }
 .bar span { color: var(--dim); margin-right: auto; }
 .banner { padding: 12px 14px; border-radius: 8px; background: var(--lamp); color: var(--ink); font-weight: 600; }
 
+.tip { color: var(--lamp); }
 .video { aspect-ratio: 16 / 9; min-height: 200px; width: 100%; background: #000; border-radius: 10px; overflow: hidden; }
 .video iframe { display: block; width: 100%; height: 100%; border: 0; }
 .sync { display: flex; align-items: center; gap: 8px; padding-top: 8px; color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -93,3 +94,4 @@ label { display: grid; gap: 6px; }
   .host .actions { width: 100%; }
   .host .actions button:not(:last-child) { flex: 1; }
 }
+pre { font-size: 11px; white-space: pre-wrap; color: var(--dim); }

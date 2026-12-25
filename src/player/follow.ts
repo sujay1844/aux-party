@@ -3,12 +3,17 @@ import { initialController, step } from '../sync/controller.ts'
 import { STATE, type YTPlayer } from './youtube.ts'
 
 const TICK_MS = 100
+const SAFARI = /iPhone|iPad|iPod|^((?!chrome|android).)*safari/i.test(navigator.userAgent)
+// What this device has learned about its own player, kept from song to song.
+let learned = SAFARI
+  ? { lag: { near: 185, far: 1800 }, nudgeCost: 160 }
+  : { lag: initialController.lag, nudgeCost: initialController.nudgeCost }
 export type Follow = { now: Timeline | null; hostTime: number | null; trim: number }
 export type SyncStatus = 'waiting' | 'syncing' | 'synced'
 
 // Keeps a player on the room's timeline until the returned function is called.
-export function follow(player: YTPlayer, read: () => Follow, onStatus: (s: SyncStatus, errorMs: number) => void): () => void {
-  let controller = initialController
+export function follow(player: YTPlayer, read: () => Follow, onStatus: (s: SyncStatus, errorMs: number) => void, log?: (line: string) => void): () => void {
+  let controller = { ...initialController, ...learned }
   let loaded: string | null = null
   let rateTimer = 0
 
@@ -30,8 +35,9 @@ export function follow(player: YTPlayer, read: () => Follow, onStatus: (s: SyncS
 
     if (loaded !== now.videoId) {
       loaded = now.videoId
-      controller = { ...initialController, lag: controller.lag, busyUntil: performance.now() + 500 }
-      player.loadVideoById({ videoId: now.videoId, startSeconds: Math.max(0, (target + controller.lag.far) / 1000) })
+      const start = target > 0 ? target + learned.lag.far : 0
+      controller = { ...initialController, ...learned, pending: start > 0 ? 'far' : null, busyUntil: performance.now() + 500 }
+      player.loadVideoById({ videoId: now.videoId, startSeconds: Math.max(0, start / 1000) })
       return onStatus('syncing', 0)
     }
     if (!now.playing) {
@@ -50,6 +56,8 @@ export function follow(player: YTPlayer, read: () => Follow, onStatus: (s: SyncS
       now: performance.now(), position: player.getCurrentTime() * 1000, target, playing: state === STATE.playing,
     })
     controller = next
+    learned = { lag: next.lag, nudgeCost: next.nudgeCost }
+    if (action.type !== 'none') log?.(`${(performance.now() / 1000).toFixed(1)}s off ${Math.round(player.getCurrentTime() * 1000 - target)} ${action.type === 'rate' ? `x${action.rate} ${Math.round(action.forMs)}ms` : 'seek'} | near ${Math.round(next.lag.near)} far ${Math.round(next.lag.far)} cost ${Math.round(next.nudgeCost)}`)
     if (action.type === 'seek') { clearTimeout(rateTimer); player.setPlaybackRate(1); player.seekTo(action.to / 1000, true) }
     if (action.type === 'rate') setRate(action.rate, action.forMs)
     const error = player.getCurrentTime() * 1000 - target

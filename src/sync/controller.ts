@@ -1,6 +1,7 @@
 // Decides how to pull one player onto the shared timeline. Small errors are absorbed with a
 // 5% speed change (the finest step YouTube honours); large ones need a seek, whose lag is learned.
-// Changing speed also drops the player back by a fixed amount (~23ms in Chrome), learned the same way.
+// Changing speed also drops the player back by a fixed amount (~23ms in Chrome, ~160ms in Safari),
+// learned the same way.
 // Seeks inside loaded video take ~70ms and the rest ~1100ms, so each kind learns its own lag.
 const IN_SYNC_MS = 12
 // A correction is itself briefly audible, so a phone that has settled is left alone until it drifts this far.
@@ -31,8 +32,8 @@ function learn(state: ControllerState, error: number): ControllerState {
   const { pending, lag, nudgeCost } = state
   if (!pending) return state
   if (pending !== 'nudge') return { ...state, pending: null, lag: { ...lag, [pending]: clamp(lag[pending] - error * 0.7, 5000) } }
-  // A big leftover means the player stalled meanwhile, which says nothing about the nudge.
-  return { ...state, pending: null, nudgeCost: Math.abs(error) > 60 ? nudgeCost : clamp(nudgeCost - error * 0.5, 80) }
+  // A huge leftover means the player stalled meanwhile, which says nothing about the nudge.
+  return { ...state, pending: null, nudgeCost: Math.abs(error) > 300 ? nudgeCost : clamp(nudgeCost - error * 0.8, 400) }
 }
 
 // `position` and `target` are in ms and must be read at the same instant `now`.

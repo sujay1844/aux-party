@@ -4,7 +4,7 @@ One YouTube song, playing in time on every phone at the party. No accounts, no a
 
 ```bash
 npm install
-npm run dev      # then open the printed URL
+npm run dev      # then open the printed Network URL, not localhost, so phones can join
 npm test         # room rules, and the sync engine against 150 simulated phones per scenario
 node e2e/party.mjs   # real host + 2 guests in Chrome, real YouTube (dev server on 127.0.0.1:5199)
 ```
@@ -19,18 +19,21 @@ node e2e/party.mjs   # real host + 2 guests in Chrome, real YouTube (dev server 
 
 ## What was measured
 
-| Real YouTube player, Chrome on a Mac | |
-|---|---|
-| Player clock vs the actual video | within about 1 ms |
-| Seek inside loaded video | 50-110 ms |
-| Seek elsewhere, or starting mid-song | 840-1330 ms |
-| Lost each time the speed changes | about 23 ms |
+| Real YouTube player | Chrome on a Mac | Safari, iPhone simulator |
+|---|---|---|
+| Player clock vs the actual video | within about 1 ms | not measured |
+| Seek inside loaded video | 50-110 ms | 185-265 ms |
+| Seek elsewhere, or starting mid-song | 840-1330 ms | not measured cleanly |
+| Lost each time the speed changes | about 23 ms | about 150-185 ms |
+
+One host and two guests in Chrome windows on one Mac stayed 3-4 ms apart. That compares video positions, not sound in a room, and no physical phone has been tested yet. Add `?debug` to the address to watch a device's corrections live.
 
 The scripts that produced these are in `probe/`.
 
 ## Limits
 
 - **Three outside services:** YouTube, the free PeerJS broker (introduces devices, then steps aside) and Google's STUN server. There is no TURN relay, so a guest on mobile data may fail to connect. Same Wi-Fi is the reliable setup.
+- **iPhones need one tap on the video** after joining, because Safari blocks sound until then. Later songs start by themselves.
 - **The screen must stay on.** Phones stop YouTube when the page is hidden or locked.
 - **Speakers add their own delay** that a browser cannot measure, Bluetooth above all. That is what the Timing slider is for.
 - **Ads** can play on one phone and not another. That phone catches up afterwards.
