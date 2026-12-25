@@ -1,9 +1,9 @@
 // Films the real app in drawn device frames: a host and two guests over WebRTC, playing real YouTube, with their sound. ~85s.
 // Needs `npx vite --port 5199 --host 127.0.0.1` and ffmpeg. Writes demo/aux-demo.mp4.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { chromium } from 'playwright-core'
 const PORT = 5199, OUT = new URL('aux-demo.mp4', import.meta.url).pathname
-const FUNKORAMA = 'dmIO-dT5BFw', PARTY = 'NkTsgMSteoI'
+const DREAMER = 'RJHKmEu0tIQ', ROYALTY = 'C5fLxtJH2Qs'
 const app = (who) => `http://${who === 'host' ? 'aux' : who}.localhost:${PORT}/`
 const t0 = Date.now(), say = (...a) => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(5)}s`, ...a)
 
@@ -11,7 +11,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: !process.en
 const cap = setTimeout(() => { say('HIT 150s CAP'); browser.close().then(() => process.exit(1)) }, 150_000)
 const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })).newPage()
 // Three players are recorded into one track, so each plays quieter. YouTube search would open over the stage.
-await page.addInitScript(() => { localStorage.setItem('aux-volume', '45'); window.open = () => null })
+await page.addInitScript(() => { localStorage.setItem('aux-volume', '40'); window.open = () => null })
 page.on('pageerror', (e) => say('page error', e.message))
 
 const stage = (method, ...args) => page.evaluate(([m, a]) => window.stage[m](...a), [method, args])
@@ -65,7 +65,9 @@ try {
   await caption('Host a party. No sign-in, just a room code.'); await wait(900)
   await tap('host', button('host', 'Host a room'))
   const code = await frame('host').locator('.big-code').innerText()
+  await wait(500); await stage('cut', true)
   await frame('host').locator('.banner').waitFor({ state: 'detached', timeout: 20_000 })
+  await stage('cut', false)
   await wait(1300)
 
   await stage('pose', 'join'); await caption('Friends scan the QR code or type the room code.')
@@ -78,16 +80,16 @@ try {
   await wait(1500); await stage('cut', false); await wait(300)
 
   await stage('pose', 'maya'); await caption('Find a song on YouTube, then paste its link.'); await wait(700)
-  await type(songBox('maya'), 'enter the party'); await wait(300)
+  await type(songBox('maya'), 'alan walker dreamer'); await wait(300)
   await tap('maya', button('maya', 'Find on YouTube')); await wait(1300)
-  await paste('maya', PARTY); await wait(300)
+  await paste('maya', DREAMER); await wait(300)
   await stage('pose', 'leo'); await wait(700)
-  await paste('leo', FUNKORAMA); await wait(400)
+  await paste('leo', ROYALTY); await wait(400)
   await stage('pose', 'maya'); await caption('Everyone votes.'); await wait(1000)
-  await tap('maya', inQueue('maya', 'Funkorama').locator('.vote')); await wait(1300)
+  await tap('maya', inQueue('maya', 'Royalty').locator('.vote')); await wait(1300)
 
   await stage('pose', 'pick'); await caption('The host has the final say.'); await wait(2100)
-  await tap('host', inQueue('host', 'Enter the Party').getByRole('button', { name: 'Play', exact: true })); await wait(800)
+  await tap('host', inQueue('host', 'Dreamer').getByRole('button', { name: 'Play', exact: true })); await wait(800)
   await stage('pose', 'play'); await caption('It plays on every screen, in time.')
   await watch(9); await stage('pose', 'swing'); await watch(6)
 
@@ -97,18 +99,19 @@ try {
   await tap('host', button('host', 'Pause')); await wait(1900)
   await tap('host', button('host', 'Resume')); await watch(4)
   await stage('meter', ''); await caption('Pick the next song from the queue.')
-  await scroll('host', inQueue('host', 'Funkorama')); await wait(700)
-  await tap('host', inQueue('host', 'Funkorama').getByRole('button', { name: 'Play', exact: true })); await wait(700)
+  await scroll('host', inQueue('host', 'Royalty')); await wait(700)
+  await tap('host', inQueue('host', 'Royalty').getByRole('button', { name: 'Play', exact: true })); await wait(700)
   await scroll('host'); await stage('pose', 'line'); await wait(700)
   await caption('Every phone moves on together.'); await watch(13)
 
   await stage('meter', ''); await caption(''); await stage('pose', 'end')
-  await stage('title', 'Aux', 'The host’s browser runs the whole party.\nGuests connect straight to it over WebRTC.', 'Recorded live in Chrome on a Mac. The device frames are drawn.\n“Enter the Party” and “Funkorama” by Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\ncreativecommons.org/licenses/by/4.0')
+  await stage('title', 'Aux', 'The host’s browser runs the whole party.\nGuests connect straight to it over WebRTC.', 'Recorded live in Chrome on a Mac. The device frames are drawn.\n“Dreamer” by Alan Walker, BEAUZ & Heleen Remix, ncs.io/bh_dreamer\n“Royalty” by Egzod, Maestro Chives and Neoni, ncs.io/royalty\nMusic provided by NoCopyrightSounds')
   await wait(5500)
   const [download] = await Promise.all([page.waitForEvent('download'), stage('stop')])
   const raw = process.env.RAW ?? '/tmp/aux-demo.raw'
   await download.saveAs(raw)
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', raw, '-af', 'areverse,afade=d=2.5,areverse', '-vf', 'fps=30,scale=1920:1080,format=yuv420p', '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', OUT])
-  say('wrote', OUT)
+  const peak = Number(spawnSync('ffmpeg', ['-i', raw, '-af', 'volumedetect', '-vn', '-f', 'null', '-']).stderr.toString().match(/max_volume: (\S+)/)[1])
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', raw, '-af', `volume=${-1.5 - peak}dB,areverse,afade=d=2.5,areverse`, '-vf', 'fps=30,scale=1920:1080,format=yuv420p', '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', OUT])
+  say('wrote', OUT, `(sound raised ${(-1.5 - peak).toFixed(1)} dB)`)
 } catch (e) { say('ERROR', e.message.split('\n').slice(0, 4).join(' ')); await page.screenshot({ path: `${process.env.SHOTS ?? '/tmp'}/record-error.png` }); process.exitCode = 1 }
 finally { clearTimeout(cap); await browser.close() }
