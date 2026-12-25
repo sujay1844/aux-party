@@ -6,6 +6,7 @@ import { search } from './search.ts'
 export const HOST_ID = 'host'
 const START_DELAY_MS = 2500
 const SEARCH_GAP_MS = 2000
+const REOPEN_MS = 2000
 const saveKey = (code: string) => `aux-room-${code}`
 
 export type HostSnapshot = { view: RoomView; nextId: string | null; autoplay: boolean; online: boolean; error: string | null }
@@ -42,32 +43,38 @@ export function createHost(code: string, getApiKey: () => string, onChange: (s: 
   }
   const request = (guestId: string, r: GuestRequest) => update(handleRequest(room, guestId, r, crypto.getRandomValues(new Uint32Array(2)).join('-')))
 
-  const peer = new Peer(peerIdFor(code))
-  peer.on('open', () => { online = true; error = null; publish() })
-  peer.on('disconnected', () => { online = false; publish(); setTimeout(() => !peer.destroyed && peer.reconnect(), 2000) })
-  peer.on('error', (e) => {
-    if (e.type === 'unavailable-id') error = 'This room is already open in another tab.'
-    else if (!online) error = 'Cannot reach the connection service. Retrying…'
-    publish()
-  })
-  peer.on('connection', (link) => {
-    const guestId = typeof link.metadata?.guestId === 'string' ? link.metadata.guestId.slice(0, 64) : ''
-    if (!guestId || guestId === HOST_ID) return link.close()
-    link.on('open', () => { links.get(guestId)?.close(); links.set(guestId, link) })
-    link.on('data', async (raw) => {
-      const m = raw as { type?: unknown; sentAt?: unknown; query?: unknown } | null
-      if (m?.type === 'ping' && typeof m.sentAt === 'number') return send(link, { type: 'pong', sentAt: m.sentAt, hostTime: hostNow() })
-      if (m?.type === 'search' && typeof m.query === 'string') {
-        if (!getApiKey() || hostNow() - (lastSearch.get(guestId) ?? 0) < SEARCH_GAP_MS) return
-        lastSearch.set(guestId, hostNow())
-        const query = m.query.slice(0, 80)
-        return send(link, { type: 'results', query, results: await search(getApiKey(), query) })
-      }
-      const parsed = parseRequest(raw)
-      if (parsed) request(guestId, parsed)
+  let peer: Peer
+  const openRoom = () => {
+    peer = new Peer(peerIdFor(code))
+    peer.on('open', () => { online = true; error = null; publish() })
+    peer.on('disconnected', () => { online = false; publish(); setTimeout(() => !peer.destroyed && peer.reconnect(), REOPEN_MS) })
+    peer.on('error', (e) => {
+      if (e.type === 'unavailable-id') error = 'This room is already open in another tab.'
+      else if (!online) error = 'Cannot reach the connection service. Retrying…'
+      publish()
     })
-    link.on('close', () => { if (links.get(guestId) === link) { links.delete(guestId); update(leave(room, guestId)) } })
-  })
+    peer.on('connection', (link) => {
+      const guestId = typeof link.metadata?.guestId === 'string' ? link.metadata.guestId.slice(0, 64) : ''
+      if (!guestId || guestId === HOST_ID) return link.close()
+      link.on('open', () => { links.get(guestId)?.close(); links.set(guestId, link) })
+      link.on('data', async (raw) => {
+        const m = raw as { type?: unknown; sentAt?: unknown; query?: unknown } | null
+        if (m?.type === 'ping' && typeof m.sentAt === 'number') return send(link, { type: 'pong', sentAt: m.sentAt, hostTime: hostNow() })
+        if (m?.type === 'search' && typeof m.query === 'string') {
+          if (!getApiKey() || hostNow() - (lastSearch.get(guestId) ?? 0) < SEARCH_GAP_MS) return
+          lastSearch.set(guestId, hostNow())
+          const query = m.query.slice(0, 80)
+          return send(link, { type: 'results', query, results: await search(getApiKey(), query) })
+        }
+        const parsed = parseRequest(raw)
+        if (parsed) request(guestId, parsed)
+      })
+      link.on('close', () => { if (links.get(guestId) === link) { links.delete(guestId); update(leave(room, guestId)) } })
+    })
+    // PeerJS gives up for good when its first attempt fails, for example while a reloaded page's old connection lingers.
+    peer.on('close', () => { if (!over) setTimeout(() => !over && openRoom(), REOPEN_MS) })
+  }
+  openRoom()
 
   const play = (songId: string) => { nextId = null; update(playSong(room, songId, hostNow() + START_DELAY_MS)) }
 

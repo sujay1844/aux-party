@@ -8,6 +8,7 @@ export type GuestSnapshot = { view: RoomView | null; canSearch: boolean; results
 const FAST_PINGS = 20
 const SILENT_MS = 6000
 const CONNECT_MS = 8000
+const RETRY_MS = 1500
 
 function guestId() {
   const saved = localStorage.getItem('aux-guest-id')
@@ -30,17 +31,18 @@ export function createGuest(code: string, name: string, onChange: (s: GuestSnaps
   const set = (patch: Partial<GuestSnapshot>) => onChange((snapshot = { ...snapshot, ...patch }))
   const send = (message: ToHost) => { if (link?.open) link.send(message) }
 
-  const peer = new Peer()
+  let peer: Peer
   const reconnect = () => {
-    if (closed) return
+    if (closed || peer.destroyed) return
     clearTimeout(retry)
     retry = window.setTimeout(() => {
       if (peer.disconnected && !peer.destroyed) peer.reconnect()
       connect()
-    }, 1500)
+    }, RETRY_MS)
   }
   const connect = () => {
     if (closed || !peer.open) return reconnect()
+    clearTimeout(retry)
     link?.removeAllListeners()
     link?.close()
     heardAt = performance.now()
@@ -58,8 +60,14 @@ export function createGuest(code: string, name: string, onChange: (s: GuestSnaps
     })
     link.on('close', () => { set({ link: 'lost' }); reconnect() })
   }
-  peer.on('open', connect)
-  peer.on('error', (e) => { if (e.type === 'peer-unavailable') { clearTimeout(giveUp); set({ missing: true, blocked: false }) } reconnect() })
+  const start = () => {
+    peer = new Peer()
+    peer.on('open', connect)
+    peer.on('error', (e) => { if (e.type === 'peer-unavailable') { clearTimeout(giveUp); set({ missing: true, blocked: false }) } reconnect() })
+    // PeerJS gives up for good when its first attempt fails.
+    peer.on('close', () => { if (!closed) setTimeout(() => !closed && start(), RETRY_MS) })
+  }
+  start()
 
   const pinger = setInterval(() => {
     sent++

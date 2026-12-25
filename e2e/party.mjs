@@ -58,12 +58,13 @@ try {
   check(true, 'song ended and the top vote took over')
   await host.waitForTimeout(7000)
   const v = await Promise.all(all.map(video)); const s = Math.max(...v.map((x) => x.base)) - Math.min(...v.map((x) => x.base))
-  say('second song', v.map((x) => x.at.toFixed(2)).join(' / ')); check(s < 40 && v.every((x) => x.at > 1), `second song in sync (spread ${s.toFixed(0)}ms)`)
+  say('second song', v.map((x) => `${x.at.toFixed(2)} ready ${x.ready}`).join(' / '), (await Promise.all(all.map((p) => p.locator('.sync').innerText()))).join(' | ')); check(s < 40 && v.every((x) => x.at > 1), `second song in sync (spread ${s.toFixed(0)}ms)`)
   await host.getByRole('button', { name: 'Pause' }).click(); await host.waitForTimeout(1200)
   check((await Promise.all(all.map(video))).every((x) => x.paused), 'host pause stops every phone')
   await host.reload(); await maya.getByText(/Lost the host|here/).first().waitFor()
   await maya.locator('.banner').waitFor({ state: 'detached', timeout: 20_000 }).catch(() => {})
   await host.waitForTimeout(3000)
+  say('banners', (await Promise.all(all.map((p) => p.locator('.banner').allInnerTexts()))).map((t) => t[0] ?? 'none').join(' | '))
   check(await maya.locator('.banner').count() === 0, 'guests reconnect after the host reloads')
 } catch (e) { say('ERROR', e.message.split('\n').slice(0, 3).join(' ')); failures.push('error') }
 finally { clearTimeout(cap); await b.close(); console.log(failures.length ? `FAILURES: ${failures.join('; ')}` : 'ALL PASSED') }
