@@ -58,7 +58,7 @@ export function SyncedPlayer({ read, volume, onDuration, onFailed }: Props) {
 
   useEffect(() => { player.current?.setVolume(volume) }, [volume, status])
 
-  const label = { waiting: 'Waiting for the next song', syncing: 'Getting in time…', synced: `In time, ${Math.abs(error)} ms off` }[status]
+  const label = { waiting: read().now?.playing === false ? 'Paused' : 'Waiting for the next song', syncing: 'Getting in time…', synced: `In time, ${Math.abs(error)} ms off` }[status]
   return (
     <section className="player">
       <div className="video" ref={box} />
