@@ -2,6 +2,12 @@
 
 One YouTube song, playing in time on every phone at the party. No accounts, no app. The host opens a room; guests join with a five-letter code or QR code, add songs and vote. The host picks what plays.
 
+https://github.com/user-attachments/assets/ff35bda9-cb92-44df-ac17-a0f67e253231
+
+The demo is 73 seconds, with sound. If it doesn't play here, [open the file](demo/aux-demo.mp4). It was recorded live in Chrome on one Mac; the device frames are drawn, and the waits while people connect are cut.
+
+## Run it
+
 ```bash
 npm install
 npm run dev      # then open the printed Network URL, not localhost, so phones can join
@@ -40,3 +46,10 @@ The scripts that produced these are in `probe/`.
 - **Ads** can play on one phone and not another. That phone catches up afterwards.
 - **No API key needed.** Typing a song name opens YouTube's own search; paste the link back. On a phone, leaving the page pauses that phone until it returns.
 - **Search inside Aux is optional** and needs a YouTube Data API key, kept on the host's device. Google allows about 100 searches a day.
+
+## Demo music
+
+- Alan Walker - Dreamer (BEAUZ & Heleen Remix) [NCS Release], https://ncs.io/bh_dreamer
+- Egzod, Maestro Chives, Neoni - Royalty [NCS Release], https://ncs.io/royalty
+
+Music provided by NoCopyrightSounds.
