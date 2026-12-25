@@ -20,7 +20,7 @@ h2 { font-size: 1.35rem; line-height: 1.2; font-weight: 700; text-wrap: balance;
 small { color: var(--dim); font-size: .875rem; }
 
 .home { min-height: 100dvh; max-width: 460px; margin: auto; padding: 32px 20px; display: grid; align-content: center; gap: 32px; }
-.home h1 { font-size: clamp(3rem, 16vw, 5rem); line-height: .92; font-weight: 800; letter-spacing: -.035em; }
+.home h1 { font-size: clamp(2.75rem, 14.5vw, 4.25rem); line-height: .95; white-space: nowrap; font-weight: 800; letter-spacing: -.035em; }
 .join { display: grid; gap: 16px; }
 label { display: grid; gap: 6px; }
 .join .code-input { min-height: 84px; font-size: 2.75rem; font-weight: 800; letter-spacing: .22em; text-align: center; text-transform: uppercase; color: var(--lamp); }
@@ -86,6 +86,7 @@ label { display: grid; gap: 6px; }
   .big-code { padding: 0; font-size: 2.2rem; }
   .invite .link { margin: 0; }
   .requests { border: 0; }
+  .host .video { height: clamp(200px, 42dvh, 420px); aspect-ratio: auto; }
 }
 @media (max-width: 480px) {
   .host .queue li { flex-wrap: wrap; }

@@ -11,7 +11,7 @@ const SEEDS = 150
 
 function party(net: Net, extra: Partial<Phone> = {}) {
   const phones = Array.from({ length: SEEDS }, (_, i) =>
-    runPhone({ net, nearLag: 40 + ((i * 37) % 260), farLag: 700 + ((i * 97) % 1500), seekJitter: 0.3, ...extra }, i + 1, 90_000))
+    runPhone({ net, nearLag: 40 + ((i * 37) % 260), farLag: 700 + ((i * 97) % 1500), seekJitter: 0.3, nudgeCost: (i * 7) % 45, ...extra }, i + 1, 90_000))
   assert.ok(phones.every((p) => p.actions.length > 0), 'every phone made at least one correction')
   return phones
 }
@@ -23,7 +23,7 @@ for (const [name, net] of Object.entries(nets)) {
     const worst = phones.map((p) => pct(p.errors.slice(30_000 / 5).map(Math.abs), 0.99))
     const settleTimes = phones.map((p) => (p.errors.findLastIndex((e) => Math.abs(e) > 30) + 1) * 5)
     const seeks = phones.map((p) => p.actions.filter((a) => a.type === 'seek').length)
-    console.log(name, { median: pct(settled, 0.5).toFixed(1), p99: pct(settled, 0.99).toFixed(1), worstPhoneP99: Math.max(...worst).toFixed(1), settleP50: pct(settleTimes, 0.5), settleP95: pct(settleTimes, 0.95), maxSeeks: Math.max(...seeks) })
+    console.log(name, { median: pct(settled, 0.5).toFixed(1), p99: pct(settled, 0.99).toFixed(1), worstPhoneP99: Math.max(...worst).toFixed(1), settleP50: pct(settleTimes, 0.5), settleP95: pct(settleTimes, 0.95), maxSeeks: Math.max(...seeks), nudgesPerMinute: pct(phones.map((p) => p.actions.filter((a) => a.type === 'rate' && a.t > 30_000).length), 0.95) })
     assert.ok(pct(settled, 0.99) < 20, 'p99 error from the shared timeline under 20ms')
     assert.ok(pct(settleTimes, 0.95) < 20_000, '95% of phones settle within 20s')
   })

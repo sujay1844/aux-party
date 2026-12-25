@@ -38,12 +38,12 @@ type TuningProps = { trim: string; setTrim: (v: string) => void; volume: string;
 export function Tuning({ trim, setTrim, volume, setVolume }: TuningProps) {
   return (
     <details className="tuning">
-      <summary>Sound on this phone</summary>
+      <summary>Sound on this device</summary>
       <label>Volume<input type="range" min="0" max="100" value={volume} onChange={(e) => setVolume(e.target.value)} /></label>
       <label>Timing <output>{Number(trim) > 0 ? '+' : ''}{trim} ms</output>
         <input type="range" min="-400" max="400" step="10" value={trim} onChange={(e) => setTrim(e.target.value)} />
       </label>
-      <p>Hear an echo next to another phone? Slide right if this one is late, left if it’s early. Bluetooth speakers usually need about +200.</p>
+      <p>Hear an echo next to another device? Slide right if this one is late, left if it’s early. Bluetooth speakers usually need about +200.</p>
     </details>
   )
 }
