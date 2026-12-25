@@ -3,69 +3,134 @@
 <title>Aux demo stage</title>
 <script type="module">import '@fontsource-variable/bricolage-grotesque'</script>
 <style>
-  :root { --ink: #10211f; --paper: #f3efe2; --dim: #a3bab5; --cord: #ff6b3d; --lamp: #ffd06a; font-family: 'Bricolage Grotesque Variable', sans-serif; color: var(--paper); }
+  :root { --ink: #10211f; --paper: #f3efe2; --cord: #ff6b3d; --lamp: #ffd06a; --metal: #0a1110; font-family: 'Bricolage Grotesque Variable', sans-serif; color: var(--ink); }
   * { box-sizing: border-box; margin: 0; }
-  body { width: 1920px; height: 1080px; overflow: hidden; background: #091413; }
-  #world { position: absolute; width: 1920px; height: 960px; transform-origin: 0 0; transition: transform 1s cubic-bezier(.6, 0, .2, 1); }
-  .device { position: absolute; overflow: hidden; background: var(--ink); outline: 8px solid #2b4a47; }
-  .device iframe { border: 0; transform-origin: 0 0; display: block; }
+  body { width: 1920px; height: 1080px; overflow: hidden; background: var(--lamp); }
+  #world { position: absolute; inset: 0; perspective: 2600px; }
+
+  .device { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform 1.2s cubic-bezier(.65, 0, .2, 1); }
+  .body { position: absolute; transform: translate(-50%, -50%); }
+  .drift { animation: drift 7s ease-in-out infinite alternate; }
+  #maya .drift { animation-duration: 6s; animation-delay: -2s; }
+  #leo .drift { animation-duration: 8s; animation-delay: -5s; }
+  @keyframes drift { from { transform: translateY(-7px) } to { transform: translateY(7px) } }
+
+  .screen { position: relative; overflow: hidden; background: var(--ink); }
+  .screen iframe { display: block; border: 0; width: 100%; }
+  .bezel { position: relative; background: var(--metal); }
+  .status { display: none; }
+
+  .phone .bezel { padding: 13px; border-radius: 66px; box-shadow: inset 0 0 0 3px #3c4a48, inset 0 0 0 5px #0a1110; }
+  .phone .bezel::before, .phone .bezel::after { content: ''; position: absolute; width: 4px; border-radius: 2px; background: #3c4a48; }
+  .phone .bezel::before { left: -3px; top: 190px; height: 62px; box-shadow: 0 78px #3c4a48; }
+  .phone .bezel::after { right: -3px; top: 215px; height: 100px; }
+  .phone .screen { width: 390px; height: 844px; border-radius: 53px; }
+  .phone .screen iframe { height: 790px; }
+  .phone .status { height: 54px; padding: 4px 32px 0 42px; display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 700; color: var(--paper); }
+  .phone .status::before { content: '9:41'; }
+  .phone .status::after { content: ''; width: 27px; height: 13px; border-radius: 4px; background: currentColor; }
+  .phone .status i { position: absolute; left: 50%; top: 12px; width: 122px; height: 35px; margin-left: -61px; border-radius: 18px; background: #000; }
+  .phone .base { display: none; }
+
+  .laptop .bezel { padding: 22px 20px 24px; border-radius: 26px 26px 0 0; box-shadow: inset 0 0 0 3px #3c4a48; }
+  .laptop .screen { width: 1360px; height: 850px; border-radius: 6px; }
+  .laptop .screen iframe { height: 850px; }
+  .laptop .base { position: relative; width: 1640px; height: 30px; margin: 0 -120px; border-radius: 4px 4px 22px 22px; background: linear-gradient(#5b6a67, #2c3836 60%, #1a2422); }
+  .laptop .base::after { content: ''; position: absolute; left: 50%; width: 220px; height: 11px; margin-left: -110px; border-radius: 0 0 10px 10px; background: #1a2422; }
+
   .tap { position: absolute; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: var(--paper); opacity: 0; pointer-events: none; animation: tap .6s ease-out; }
   @keyframes tap { 0% { transform: scale(1.3); opacity: 0 } 35% { transform: scale(.7); opacity: .75 } 100% { transform: scale(1.5); opacity: 0 } }
-  #bar { position: absolute; inset: 960px 0 0; padding: 0 56px; display: flex; align-items: center; justify-content: space-between; background: var(--ink); font-size: 42px; font-weight: 700; }
-  #meter { color: var(--lamp); font-variant-numeric: tabular-nums; }
-  #card { position: absolute; inset: 0; padding: 0 160px; display: grid; align-content: center; gap: 36px; background: var(--lamp); color: var(--ink); transition: opacity .6s; }
-  #card h1 { font-size: 200px; line-height: .92; letter-spacing: -.035em; font-weight: 800; }
-  #card p { font-size: 42px; line-height: 1.35; font-weight: 600; white-space: pre-line; }
-  #card small { font-size: 26px; line-height: 1.45; white-space: pre-line; }
+
+  #floor { position: absolute; inset: 950px 0 0; background: var(--lamp); }
+  #caption { position: absolute; left: 64px; bottom: 44px; font-size: 52px; font-weight: 800; letter-spacing: -.015em; transition: opacity .25s; }
+  #meter { position: absolute; right: 64px; bottom: 40px; padding: 10px 26px; border-radius: 12px; background: var(--ink); color: var(--lamp); font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #meter:empty { display: none; }
+  #title { position: absolute; left: 110px; top: 50%; width: 1150px; display: grid; gap: 34px; transform: translateY(-50%); transition: transform 1s cubic-bezier(.65, 0, .2, 1); }
+  #title.away { transform: translate(-1400px, -50%); }
+  #title h1 { font-size: 170px; line-height: .92; letter-spacing: -.035em; font-weight: 800; }
+  #title p { font-size: 40px; line-height: 1.35; font-weight: 600; white-space: pre-line; }
+  #title small { font-size: 24px; line-height: 1.45; white-space: pre-line; }
 </style>
 <div id="world"></div>
-<div id="bar"><span id="caption"></span><span id="meter"></span></div>
-<div id="card"><h1></h1><p></p><small></small></div>
+<div id="floor"></div>
+<div id="caption"></div>
+<div id="meter"></div>
+<div id="title"><h1></h1><p></p><small></small></div>
 <script>
-  const DEVICES = {
-    host: { x: 40, y: 119, w: 1360, h: 860, scale: .84, radius: 14 },
-    maya: { x: 1222, y: 134, w: 390, h: 844, scale: .82, radius: 34 },
-    leo: { x: 1562, y: 134, w: 390, h: 844, scale: .82, radius: 34 },
+  // Each pose is [centre x, centre y, scale, tilt x, turn y, roll z].
+  const POSES = {
+    title: { host: [1840, 600, .62, 6, -26, 0], maya: [1395, 640, .74, 4, -20, 5], leo: [1700, 1500, .74, 4, -20, 5] },
+    host: { host: [960, 480, .98, 0, 0, 0], maya: [2300, 1100, .9, 0, -30, 10], leo: [2600, 1300, .9, 0, -30, 10] },
+    join: { host: [470, 480, .54, 3, 16, 0], maya: [1150, 478, .96, 0, -5, -1.5], leo: [1610, 478, .96, 0, -9, 1.5] },
+    maya: { host: [60, 500, .56, 3, 30, 0], maya: [860, 490, 1.02, 0, 7, 0], leo: [1440, 540, .84, 2, -20, 3] },
+    leo: { host: [60, 500, .56, 3, 30, 0], maya: [720, 540, .84, 2, 20, -3], leo: [1290, 490, 1.02, 0, -7, 0] },
+    pick: { host: [430, 690, 1.3, 0, -5, 0], maya: [1620, 500, .9, 2, -18, 3], leo: [2300, 700, .9, 2, -26, 6] },
+    play: { host: [580, 470, .63, 2, 9, 0], maya: [1305, 470, .86, 1, -9, -1], leo: [1690, 490, .86, 1, -15, 2] },
+    swing: { host: [1340, 470, .63, 2, -9, 0], maya: [230, 490, .86, 1, 15, -2], leo: [615, 470, .86, 1, 9, 1] },
+    pocket: { host: [960, 480, 1.02, 0, 0, 0], maya: [420, 540, .84, 2, 20, -3], leo: [1500, 540, .84, 2, -20, 3] },
+    line: { host: [960, 478, .98, 0, 8, 0], maya: [465, 478, .98, 0, 8, 0], leo: [1455, 478, .98, 0, 8, 0] },
+    end: { host: [1475, 520, .84, 3, -20, 3], maya: [1130, 1640, .8, 3, -20, 3], leo: [1800, 620, .84, 3, -20, 3] },
   }
-  const SHOTS = { all: [0, 0, 1920], host: [20, 92, 1182], phones: [1010, 118, 1100], requests: [640, 119, 700] }
   const $ = (id) => document.getElementById(id)
-  for (const [name, d] of Object.entries(DEVICES)) {
-    const box = document.createElement('div')
-    box.className = 'device'; box.id = name
-    box.style.cssText = `left:${d.x}px;top:${d.y}px;width:${d.w * d.scale}px;height:${d.h * d.scale}px;border-radius:${d.radius}px`
-    box.innerHTML = `<iframe name="${name}" allow="autoplay" style="width:${d.w}px;height:${d.h}px;transform:scale(${d.scale})"></iframe>`
-    $('world').append(box)
+  for (const [name, kind] of [['host', 'laptop'], ['leo', 'phone'], ['maya', 'phone']]) {
+    const device = document.createElement('div')
+    device.className = `device ${kind}`; device.id = name
+    device.innerHTML = `<div class="body"><div class="drift"><div class="bezel"><div class="screen"><div class="status"><i></i></div><iframe name="${name}" allow="autoplay"></iframe></div></div><div class="base"></div></div></div>`
+    $('world').append(device)
   }
+  const css = ([x, y, s, rx, ry, rz]) => `translate3d(${x}px, ${y}px, 0) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})`
+  const poseOf = (name, scene) => { $(name).style.transform = css(POSES[scene][name]) }
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
   window.stage = {
     open: (name, url) => { document.querySelector(`#${name} iframe`).src = url },
-    shot: (name) => { const [x, y, w] = SHOTS[name], s = 1920 / w; $('world').style.transform = `scale(${s}) translate(${-x}px,${-y}px)` },
-    caption: (text) => { $('caption').textContent = text },
+    pose: (scene) => { for (const name of ['host', 'maya', 'leo']) poseOf(name, scene) },
+    // The laptop turns edge-on, becomes a phone while it can't be seen, and turns back. Same page, same party.
+    flip: async (scene) => {
+      const host = $('host'), [x, y, , rx] = POSES[scene].host
+      for (const name of ['maya', 'leo']) poseOf(name, scene)
+      host.style.transition = 'transform .6s cubic-bezier(.5, 0, 1, .6)'
+      host.style.transform = css([x, y, .8, rx, 90, 0])
+      await sleep(620)
+      host.className = 'device phone'
+      host.querySelector('.status').style.cssText = 'background: var(--lamp); color: var(--ink)'
+      host.style.transition = 'none'
+      host.style.transform = css([x, y, .9, rx, -90, 0])
+      await sleep(80)
+      host.style.transition = 'transform .8s cubic-bezier(0, .5, .2, 1)'
+      poseOf('host', scene)
+      await sleep(820)
+      host.style.transition = ''
+    },
+    caption: async (text) => { $('caption').style.opacity = 0; await sleep(200); $('caption').textContent = text; $('caption').style.opacity = 1 },
     meter: (text) => { $('meter').textContent = text },
-    card: (title, text = '', small = '') => {
-      $('card').style.opacity = title ? 1 : 0
+    title: (title, text = '', small = '') => {
+      $('title').className = title ? '' : 'away'
+      $('floor').style.display = title ? 'none' : ''
       if (!title) return
-      const [h1, p, s] = $('card').children
+      const [h1, p, s] = $('title').children
       h1.innerText = title; p.textContent = text; s.textContent = small
     },
     tap: (name, x, y) => {
-      const dot = document.createElement('div'), { scale } = DEVICES[name]
-      dot.className = 'tap'; dot.style.left = `${x * scale}px`; dot.style.top = `${y * scale}px`
+      const dot = document.createElement('div'), screen = document.querySelector(`#${name} .screen`), frame = screen.querySelector('iframe')
+      dot.className = 'tap'; dot.style.left = `${x}px`; dot.style.top = `${y + frame.offsetTop}px`
       dot.onanimationend = () => dot.remove()
-      $(name).append(dot)
+      screen.append(dot)
     },
     record: async () => {
       const stream = await navigator.mediaDevices.getDisplayMedia({ preferCurrentTab: true, video: { frameRate: 30, width: 1920, height: 1080 }, audio: { suppressLocalAudioPlayback: true, echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
-      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9,opus', videoBitsPerSecond: 16e6, audioBitsPerSecond: 192e3 })
+      const mimeType = ['video/x-matroska;codecs=avc1,opus', 'video/webm;codecs=vp9,opus'].find((t) => MediaRecorder.isTypeSupported(t))
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 24e6, audioBitsPerSecond: 192e3 })
       const chunks = []
       recorder.ondataavailable = (e) => chunks.push(e.data)
       recorder.start(1000)
       window.stage.cut = (on) => (on ? recorder.pause() : recorder.resume())
       const { width, height } = stream.getVideoTracks()[0].getSettings()
       window.stage.stop = () => new Promise((resolve) => {
-        recorder.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks)); a.download = 'aux.webm'; a.click(); resolve() }
+        recorder.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks)); a.download = 'aux.video'; a.click(); resolve() }
         recorder.stop()
       })
-      return `${width}x${height}, ${stream.getAudioTracks().length} audio track`
+      return `${width}x${height}, ${mimeType}, ${stream.getAudioTracks().length} audio track`
     },
   }
 </script>
