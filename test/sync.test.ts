@@ -52,6 +52,13 @@ test('a phone that stalls mid-song catches back up', () => {
   assert.ok(pct(after, 0.99) < 20)
 })
 
+test('a slow download at the start is not mistaken for a slow phone', () => {
+  const phones = party(nets.home, { stallAt: [1000, 2000], slowUntil: 6000 })
+  const settleTimes = phones.map((p) => (p.errors.findLastIndex((e) => Math.abs(e) > 30) + 1) * 5)
+  console.log('slow start', { settleP50: pct(settleTimes, 0.5), settleP95: pct(settleTimes, 0.95) })
+  assert.ok(pct(settleTimes, 0.95) < 15_000)
+})
+
 test('a terrible link stays calm instead of seeking forever', () => {
   const phones = party({ oneWay: 800, jitter: 150, loss: 0.2, skew: 0 })
   const lateSeeks = phones.map((p) => p.actions.filter((a) => a.type === 'seek' && a.t > 45_000).length)

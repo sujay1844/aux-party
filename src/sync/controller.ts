@@ -13,6 +13,8 @@ const SETTLE_MS = 700
 const MAX_SEEKS_IN_A_ROW = 3
 const NEAR_MS = 8000
 const MIN_NUDGE_MS = 100
+// Anything slower is a slow download, not the device's own lag.
+const SLOWEST_SEEK_MS = { near: 400, far: 5000 }
 
 type SeekKind = 'near' | 'far'
 export type ControllerState = { lag: Record<SeekKind, number>; nudgeCost: number; seeks: number; pending: SeekKind | 'nudge' | null; settled: boolean; busyUntil: number }
@@ -31,7 +33,7 @@ const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value))
 function learn(state: ControllerState, error: number): ControllerState {
   const { pending, lag, nudgeCost } = state
   if (!pending) return state
-  if (pending !== 'nudge') return { ...state, pending: null, lag: { ...lag, [pending]: clamp(lag[pending] - error * 0.7, 5000) } }
+  if (pending !== 'nudge') return { ...state, pending: null, lag: { ...lag, [pending]: clamp(lag[pending] - error * 0.7, SLOWEST_SEEK_MS[pending]) } }
   // A huge leftover means the player stalled meanwhile, which says nothing about the nudge.
   return { ...state, pending: null, nudgeCost: Math.abs(error) > 300 ? nudgeCost : clamp(nudgeCost - error * 0.8, 400) }
 }

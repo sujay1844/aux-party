@@ -9,7 +9,7 @@ export const rng = (seed: number) => () => {
 }
 
 export type Net = { oneWay: number; jitter: number; loss: number; skew: number }
-export type Phone = { net: Net; nearLag: number; farLag: number; seekJitter: number; nudgeCost: number; joinAt?: number; stallAt?: number[] }
+export type Phone = { net: Net; nearLag: number; farLag: number; seekJitter: number; nudgeCost: number; joinAt?: number; stallAt?: number[]; slowUntil?: number }
 
 // Runs one phone in 5ms ticks of true time; returns its true playback error per tick and its actions.
 export function runPhone(phone: Phone, seed: number, durationMs: number) {
@@ -53,7 +53,7 @@ export function runPhone(phone: Phone, seed: number, durationMs: number) {
       if (action.type !== 'none') actions.push({ t, type: action.type })
       if (action.type === 'seek') queue.push({ at: t + 20, run: () => {
         const lag = Math.abs(action.to - pos) > 10_000 ? phone.farLag : phone.nearLag
-        pos = action.to; rate = 1; frozenUntil = t + lag * (1 + (rand() - 0.5) * phone.seekJitter)
+        pos = action.to; rate = 1; frozenUntil = t + lag * (1 + (rand() - 0.5) * phone.seekJitter) + (t < (phone.slowUntil ?? 0) ? 3000 : 0)
       } })
       if (action.type === 'rate') queue.push(
         { at: t + 20 + rand() * 15, run: () => (rate = action.rate) },
