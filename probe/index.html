@@ -1,0 +1,8 @@
+<!doctype html><meta name="referrer" content="strict-origin-when-cross-origin"><body>
+<div id="p"></div><script>
+window.log=[];
+function onYouTubeIframeAPIReady(){
+  window.player=new YT.Player('p',{width:480,height:270,videoId:new URLSearchParams(location.search).get('v')||'M7lc1UVf-VE',playerVars:{playsinline:1,controls:1,origin:location.origin},
+    events:{onReady:()=>window.ready=true,onError:e=>log.push(['error',e.data]),onStateChange:e=>log.push([performance.now(),e.data])}});
+}
+</script><script src="https://www.youtube.com/iframe_api"></script>
