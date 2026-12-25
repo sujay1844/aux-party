@@ -7,6 +7,7 @@ npm install
 npm run dev      # then open the printed Network URL, not localhost, so phones can join
 npm test         # room rules, and the sync engine against 150 simulated phones per scenario
 node e2e/party.mjs   # real host + 2 guests in Chrome, real YouTube (dev server on 127.0.0.1:5199)
+node demo/record.mjs  # films demo/aux-demo.mp4 (same dev server, needs ffmpeg)
 ```
 
 `npm run build` produces a static site in `dist/`. Any static HTTPS host works; there is no server to run.

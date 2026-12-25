@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Aux demo stage</title>
+<script type="module">import '@fontsource-variable/bricolage-grotesque'</script>
+<style>
+  :root { --ink: #10211f; --paper: #f3efe2; --dim: #a3bab5; --cord: #ff6b3d; --lamp: #ffd06a; font-family: 'Bricolage Grotesque Variable', sans-serif; color: var(--paper); }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1920px; height: 1080px; overflow: hidden; background: #091413; }
+  #world { position: absolute; width: 1920px; height: 960px; transform-origin: 0 0; transition: transform 1s cubic-bezier(.6, 0, .2, 1); }
+  .device { position: absolute; overflow: hidden; background: var(--ink); outline: 8px solid #2b4a47; }
+  .device iframe { border: 0; transform-origin: 0 0; display: block; }
+  .tap { position: absolute; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: var(--paper); opacity: 0; pointer-events: none; animation: tap .6s ease-out; }
+  @keyframes tap { 0% { transform: scale(1.3); opacity: 0 } 35% { transform: scale(.7); opacity: .75 } 100% { transform: scale(1.5); opacity: 0 } }
+  #bar { position: absolute; inset: 960px 0 0; padding: 0 56px; display: flex; align-items: center; justify-content: space-between; background: var(--ink); font-size: 42px; font-weight: 700; }
+  #meter { color: var(--lamp); font-variant-numeric: tabular-nums; }
+  #card { position: absolute; inset: 0; padding: 0 160px; display: grid; align-content: center; gap: 36px; background: var(--lamp); color: var(--ink); transition: opacity .6s; }
+  #card h1 { font-size: 200px; line-height: .92; letter-spacing: -.035em; font-weight: 800; }
+  #card p { font-size: 42px; line-height: 1.35; font-weight: 600; white-space: pre-line; }
+  #card small { font-size: 26px; line-height: 1.45; white-space: pre-line; }
+</style>
+<div id="world"></div>
+<div id="bar"><span id="caption"></span><span id="meter"></span></div>
+<div id="card"><h1></h1><p></p><small></small></div>
+<script>
+  const DEVICES = {
+    host: { x: 40, y: 119, w: 1360, h: 860, scale: .84, radius: 14 },
+    maya: { x: 1222, y: 134, w: 390, h: 844, scale: .82, radius: 34 },
+    leo: { x: 1562, y: 134, w: 390, h: 844, scale: .82, radius: 34 },
+  }
+  const SHOTS = { all: [0, 0, 1920], host: [20, 92, 1182], phones: [1010, 118, 1100], requests: [640, 119, 700] }
+  const $ = (id) => document.getElementById(id)
+  for (const [name, d] of Object.entries(DEVICES)) {
+    const box = document.createElement('div')
+    box.className = 'device'; box.id = name
+    box.style.cssText = `left:${d.x}px;top:${d.y}px;width:${d.w * d.scale}px;height:${d.h * d.scale}px;border-radius:${d.radius}px`
+    box.innerHTML = `<iframe name="${name}" allow="autoplay" style="width:${d.w}px;height:${d.h}px;transform:scale(${d.scale})"></iframe>`
+    $('world').append(box)
+  }
+  window.stage = {
+    open: (name, url) => { document.querySelector(`#${name} iframe`).src = url },
+    shot: (name) => { const [x, y, w] = SHOTS[name], s = 1920 / w; $('world').style.transform = `scale(${s}) translate(${-x}px,${-y}px)` },
+    caption: (text) => { $('caption').textContent = text },
+    meter: (text) => { $('meter').textContent = text },
+    card: (title, text = '', small = '') => {
+      $('card').style.opacity = title ? 1 : 0
+      if (!title) return
+      const [h1, p, s] = $('card').children
+      h1.innerText = title; p.textContent = text; s.textContent = small
+    },
+    tap: (name, x, y) => {
+      const dot = document.createElement('div'), { scale } = DEVICES[name]
+      dot.className = 'tap'; dot.style.left = `${x * scale}px`; dot.style.top = `${y * scale}px`
+      dot.onanimationend = () => dot.remove()
+      $(name).append(dot)
+    },
+    record: async () => {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ preferCurrentTab: true, video: { frameRate: 30, width: 1920, height: 1080 }, audio: { suppressLocalAudioPlayback: true, echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9,opus', videoBitsPerSecond: 16e6, audioBitsPerSecond: 192e3 })
+      const chunks = []
+      recorder.ondataavailable = (e) => chunks.push(e.data)
+      recorder.start(1000)
+      window.stage.cut = (on) => (on ? recorder.pause() : recorder.resume())
+      const { width, height } = stream.getVideoTracks()[0].getSettings()
+      window.stage.stop = () => new Promise((resolve) => {
+        recorder.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks)); a.download = 'aux.webm'; a.click(); resolve() }
+        recorder.stop()
+      })
+      return `${width}x${height}, ${stream.getAudioTracks().length} audio track`
+    },
+  }
+</script>
