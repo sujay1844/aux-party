@@ -14,6 +14,7 @@ flowchart LR
     HP[YouTube player]
   end
   subgraph G[Each guest's browser]
+    direction TB
     E[Clock estimate]
     K[Controller]
     GP[YouTube player]
