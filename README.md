@@ -4,7 +4,7 @@ One YouTube song, playing in time on every phone at the party. No accounts, no a
 
 **[Try it live](https://playaux.vercel.app)**: open it on a laptop, host a room, then scan the code with your phone.
 
-https://github.com/user-attachments/assets/ff35bda9-cb92-44df-ac17-a0f67e253231
+https://github.com/user-attachments/assets/f61fda84-58b3-417f-9e69-99445acdf61f
 
 The demo is 73 seconds, with sound. If it doesn't play here, [open the file](demo/aux-demo.mp4). It was recorded live in Chrome on one Mac; the device frames are drawn, and the waits while people connect are cut.
 

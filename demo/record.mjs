@@ -1,10 +1,11 @@
-// Films the real app in drawn device frames: a host and two guests over WebRTC, playing real YouTube, with their sound. ~85s.
+// Films the real app in drawn device frames: the live site hosts and two local guests join over WebRTC, playing real YouTube, with their sound. ~85s.
 // Needs `npx vite --port 5199 --host 127.0.0.1` and ffmpeg. Writes demo/aux-demo.mp4.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { chromium } from 'playwright-core'
 const PORT = 5199, OUT = new URL('aux-demo.mp4', import.meta.url).pathname
 const DREAMER = 'RJHKmEu0tIQ', ROYALTY = 'C5fLxtJH2Qs'
-const app = (who) => `http://${who === 'host' ? 'aux' : who}.localhost:${PORT}/`
+const LIVE = process.env.LIVE ?? 'https://playaux.vercel.app/'
+const app = (who) => (who === 'host' ? LIVE : `http://${who}.localhost:${PORT}/`)
 const t0 = Date.now(), say = (...a) => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(5)}s`, ...a)
 
 const browser = await chromium.launch({ channel: 'chrome', headless: !process.env.HEADED, args: ['--auto-accept-this-tab-capture', '--autoplay-policy=no-user-gesture-required', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--window-size=1920,1200'], ignoreDefaultArgs: ['--mute-audio', '--hide-scrollbars'] })
