@@ -7,14 +7,13 @@ This document explains how, in the order the problems come up. For the short ver
 ## The shape of it
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph H[Host's browser]
     R[Room: queue, votes, timeline]
     C[Master clock]
     HP[YouTube player]
   end
   subgraph G[Each guest's browser]
-    direction TB
     E[Clock estimate]
     K[Controller]
     GP[YouTube player]
