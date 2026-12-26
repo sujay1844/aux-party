@@ -2,7 +2,7 @@
 
 One YouTube song, playing in time on every phone at the party. No accounts, no app. The host opens a room; guests join with a five-letter code or QR code, add songs and vote. The host picks what plays.
 
-**[Try it live](https://aux-party-nine.vercel.app)**: open it on a laptop, host a room, then scan the code with your phone.
+**[Try it live](https://playaux.vercel.app)**: open it on a laptop, host a room, then scan the code with your phone.
 
 https://github.com/user-attachments/assets/ff35bda9-cb92-44df-ac17-a0f67e253231
 

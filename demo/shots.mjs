@@ -2,7 +2,7 @@
 // Needs `npx vite --port 5199 --host 127.0.0.1`. Also needs ffmpeg. Writes demo/{join,vote,host}.png.
 import { execFileSync } from 'node:child_process'
 import { chromium } from 'playwright-core'
-const LIVE = process.env.LIVE ?? 'https://aux-party-nine.vercel.app/'
+const LIVE = process.env.LIVE ?? 'https://playaux.vercel.app/'
 const SONGS = { maya: ['RJHKmEu0tIQ', 'K4DyBUG242c'], leo: ['C5fLxtJH2Qs', 'yJg-Y5byMMw'] }
 const X = { maya: 440, host: 1320, leo: 2200 }
 const press = (el) => el.click()
@@ -44,8 +44,10 @@ await inQueue('maya', 'Royalty').locator('.vote').evaluate(press)
 await inQueue('host', 'Royalty').locator('.vote').evaluate(press)
 await inQueue('leo', 'On & On').locator('.vote').evaluate(press)
 await inQueue('host', 'Dreamer').getByRole('button', { name: 'Play', exact: true }).evaluate(press)
-for (const who of ['host', 'maya']) await frame(who).getByText(/^In time/).waitFor({ timeout: 30_000 })
+const inTime = async () => { for (const who of ['host', 'maya']) await frame(who).getByText(/^In time/).waitFor({ timeout: 30_000 }) }
+await inTime()
 await page.waitForTimeout(12_000)
+await inTime()
 await frame('maya').locator(':focus').blur().catch(() => {})
-await shoot('maya', 'vote'); await shoot('host', 'host')
+await shoot('maya', 'vote'); await inTime(); await shoot('host', 'host')
 clearTimeout(cap); await browser.close()
