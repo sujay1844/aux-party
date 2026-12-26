@@ -136,7 +136,7 @@ So [`e2e/party.mjs`](../e2e/party.mjs) runs the real thing: a host and two guest
 ## What can still go wrong
 
 - **No physical phone has been tested yet.** Everything above comes from Chrome on a Mac, an iPhone simulator and the simulation.
-- **Matching video isn't matching sound.** Aux lines up positions in the song. The delay between a player and the air, above all over Bluetooth, is invisible to a web page. Each phone has a Timing slider for that.
+- **Matching video isn't matching sound.** Aux lines up positions in the song. The delay between a player and the air, above all over Bluetooth, is invisible to a web page. Each guest has a Timing slider for that.
 - **Some networks block direct connections.** That needs a TURN relay. PeerJS lists two by default, but their addresses no longer resolved when I checked in December 2026, so assume there's none. Being on the same Wi-Fi is the reliable setup, though guest networks that isolate devices will fail.
 - **Phones stop YouTube when the screen locks**, and iPhones need one tap before the first song.
 - **Ads** can play on one phone and not another. That phone catches up afterwards.

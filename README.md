@@ -10,7 +10,7 @@ The demo is 73 seconds, with sound. If it doesn't play here, [open the file](dem
 
 <p align="center">
   <img src="demo/join.png" width="31%" alt="Joining a party: a five-letter room code, a name and a Join button">
-  <img src="demo/vote.png" width="31%" alt="A guest's phone: the song playing 1 ms off, above a queue ranked by votes">
+  <img src="demo/vote.png" width="31%" alt="A guest's phone: the song playing in time, above a queue ranked by votes">
   <img src="demo/host.png" width="31%" alt="Hosting from a phone: QR code, Pause and Skip, and a Play button on each queued song">
 </p>
 <p align="center">Join with a code, vote on what's next, or host from your own phone.</p>
